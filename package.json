@@ -1,6 +1,6 @@
 {
   "name": "dsh-inbox-planner",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "邮件 → 待办 → 日历 三合一：自动读取 dsh-email 的新邮件，判断是否需要你处理，把事项连同日期时间写进自带的待办和月历；会议邀请直读、改期和取消自动跟进、到点提醒和每日简报、多邮箱判重与冲突提示。All-in-one mail → to-do → calendar for DSH: dated to-dos from new mail, .ics invitations read directly, reschedules and cancellations followed, reminders and a daily brief, multi-mailbox dedupe and clash warnings.",
   "type": "module",
   "main": "index.js",
@@ -58,7 +58,7 @@
   },
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "dsh": {
     "bundle": {

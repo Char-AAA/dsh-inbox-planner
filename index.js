@@ -55,6 +55,18 @@ export async function executeOne(tools, toolName, args) {
 }
 
 /**
+ * Route admission across host versions. Up to DSH 0.2.2 a plugin route admitted
+ * requests itself through `ctx.connection.requestRejection(req)`. From 0.2.3 that
+ * method is gone: a WebServer route declares `auth` (default `required`) and the
+ * host admits the request before the handler runs. Ask the old method only where
+ * it still exists, and always declare `auth: 'required'` for the new hosts.
+ */
+export function rejected(ctx, req) {
+  const check = ctx.connection?.requestRejection
+  return typeof check === 'function' ? check.call(ctx.connection, req) !== undefined : false
+}
+
+/**
  * The To-do + calendar half (adapted from dsh-sidebar-todo 0.3.1, MIT).
  * Same data file as dsh-sidebar-todo, so existing to-dos carry over. If dsh-sidebar-todo
  * is still running it owns personal_todo; we then stay out of the way (no second store
@@ -75,12 +87,13 @@ function applyTodo(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: '/inbox-planner/todo/api',
+    auth: 'required',
     handler: async (req, res) => {
       const send = (status, body) => {
         res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
         res.end(JSON.stringify(body))
       }
-      if (ctx.connection.requestRejection(req) !== undefined) return send(403, { ok: false, error: { code: 'forbidden', message: 'forbidden' } })
+      if (rejected(ctx, req)) return send(403, { ok: false, error: { code: 'forbidden', message: 'forbidden' } })
       if (req.method !== 'POST') return send(405, { ok: false, error: { code: 'method', message: 'POST only' } })
       const pathname = new URL(req.url ?? '/', 'http://dsh.internal').pathname
       const method = pathname.startsWith(PREFIX) ? pathname.slice(PREFIX.length) : ''
@@ -127,12 +140,13 @@ export function apply(ctx, rawConfig) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: '/inbox-planner/api',
+    auth: 'required',
     handler: async (req, res) => {
       const send = (status, body) => {
         res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
         res.end(JSON.stringify(body))
       }
-      if (ctx.connection.requestRejection(req) !== undefined) return send(403, { ok: false, error: 'forbidden' })
+      if (rejected(ctx, req)) return send(403, { ok: false, error: 'forbidden' })
       if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
       const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.replace(/^\/inbox-planner\/api\/?/, '')
       try {

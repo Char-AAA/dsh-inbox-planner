@@ -22,7 +22,7 @@ dsh-email 里配置的每个账号都会处理：QQ、163、126、Gmail、Outloo
 | （内置）待办 + 日历面板 | 基于 dsh-sidebar-todo（MIT）。如果你之前装过 dsh-sidebar-todo，**请停用它**：数据文件是同一个，已有待办会原样保留 |
 | [dsh-calendar](https://www.npmjs.com/package/dsh-calendar)（可选） | 写入真实日历（iCloud / CalDAV / Google） |
 
-支持 DSH `>=0.2.1-rc.2 <0.3`。默认使用 DSH 的默认模型，也可以单独指定。
+支持 DSH `>=0.2.1-rc.2 <0.4`（含 0.3.x）。默认使用 DSH 的默认模型，也可以单独指定。
 
 ## 安装
 

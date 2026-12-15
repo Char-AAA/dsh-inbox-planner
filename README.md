@@ -22,7 +22,7 @@ Every account configured in dsh-email is processed: QQ, 163, 126, Gmail, Outlook
 | *(built in)* To-do + calendar panel | adapted from dsh-sidebar-todo (MIT). If you used dsh-sidebar-todo before, **disable it**: your existing to-dos carry over, because the same data file is used |
 | [dsh-calendar](https://www.npmjs.com/package/dsh-calendar) *(optional)* | real calendar events (iCloud / CalDAV / Google) |
 
-DSH `>=0.2.1-rc.2 <0.3`. Uses your DSH default model unless you pick another.
+DSH `>=0.2.1-rc.2 <0.4` (0.3.x included). Uses your DSH default model unless you pick another.
 
 ## Install
 

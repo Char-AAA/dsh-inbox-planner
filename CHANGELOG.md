@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- **Works on DSH 0.3.x.** `engines.dsh` is now `>=0.2.1-rc.2 <0.4.0-0`, so DSH 0.3.0 installs and loads the plugin instead of reporting a version mismatch.
+- **Fix: the To-do panel, refresh icon, activity log and export failed on DSH 0.2.3 and later.** Those hosts removed `ctx.connection.requestRejection`, and every request to `/inbox-planner/api` and `/inbox-planner/todo/api` threw. Routes now declare `auth: 'required'`, so the host admits requests before the handler runs, and the old method is called only where it still exists. Mail processing, the agent tools and your data were not affected.
+
 ## 0.4.0
 
 - **Reschedules and cancellations are followed.** When a later mail moves something ("interview moved to Friday 14:00"), the existing to-do gets the new date and time with a `🔁` note, and its calendar event moves too (`calendar_update`). When a mail cancels something, the to-do is marked `❌`, ticked off, and its calendar event is deleted (`calendar_delete`). The model returns `change: new | reschedule | cancel`. The rule engine detects the same wording, and for a reschedule it takes the date that follows "改至 / moved to". New setting `followUps`.
