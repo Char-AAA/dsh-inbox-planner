@@ -60,6 +60,7 @@ State is saved after every mail in `$DSH_PROFILE_DIR/data/dsh-inbox-planner/stat
 - **Quiet hours.** No reminders during `quietHours` (default 22:00-08:00); those still relevant arrive when the window ends.
 - **How (`remindStyle`).** By default a reminder only lights a red dot on the To-do icon in the sidebar, with no pop-up. Opening the To-do page clears it, and it stays off while the page is open. With `popup`, a banner appears in the window corner together with a system notification (permission is asked once).
 - Reminders need a DSH window to be open. Windows share one record of what was shown, so each reminder fires once. Recurring to-dos have no separate reminder yet; they count in the daily brief.
+- **New to-dos also light the dot.** When an open to-do you have not seen before appears (for example one created from a new mail), the To-do icon in the sidebar lights the red dot too. The first run only records the current to-dos as a baseline, so nothing lights up then. One that arrives while the To-do page is open lights the dot on the next check after you leave the page (about 30 seconds at most).
 
 ## Use
 

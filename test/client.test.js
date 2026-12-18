@@ -294,4 +294,19 @@ test('红点：提醒到了只在侧栏待办图标右上角亮红点；打开�
   await act(async () => { icon.root.unmount() })
 })
 
+test('新待办：首次建基线不亮，出现未见 id 才算新；关闭记录时不吞；重新打开已完成待办会再亮', () => {
+  const { plugin } = loadClient()
+  const { noteNewTodos, todoIds } = plugin._test
+  // The test sandbox has no window.localStorage, so this exercises the in-memory fallback.
+  assert.equal(noteNewTodos([{ id: 'a' }]), false, 'first run builds the baseline without lighting')
+  assert.equal(noteNewTodos([{ id: 'a' }]), false)
+  assert.equal(noteNewTodos([{ id: 'a' }, { id: 'b' }]), true, 'new id')
+  assert.equal(noteNewTodos([{ id: 'a' }, { id: 'b' }]), false)
+  assert.equal(noteNewTodos([{ id: 'a' }, { id: 'b' }, { id: 'c' }], false), true, 'page open: reported but not recorded')
+  assert.equal(noteNewTodos([{ id: 'a' }, { id: 'b' }, { id: 'c' }]), true, 'still new after the page closes')
+  assert.equal(noteNewTodos([{ id: 'b' }, { id: 'c' }]), false)
+  assert.equal(noteNewTodos([{ id: 'b' }, { id: 'c' }, { id: 'a' }]), true, 'reopened to-do lights again')
+  assert.equal(todoIds([{ id: 'x' }, null, { id: 'x' }, {}]).size, 1)
+})
+
 test.after(() => { setTimeout(() => process.exit(process.exitCode ?? 0), 50).unref?.() })

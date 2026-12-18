@@ -481,6 +481,50 @@ window.__ModuleLoader__.load({
       },
     }
 
+    // Keep the dot in step when another tab of this app sets or clears it.
+    try {
+      window.addEventListener('storage', (e) => {
+        if (e.key !== BADGE_KEY) return
+        const next = e.newValue === '1' && badge.viewing === 0
+        if (next === badge.on) return
+        badge.on = next
+        for (const f of badge.subs) f(next)
+      })
+    } catch { /* not available */ }
+
+    // ---- New to-dos also light the dot: compare the open list against the ids last recorded ----
+    const SEEN_TODOS_KEY = 'dsh-inbox-planner:seen-todos'
+    let seenTodosFallback = null // in-memory mirror used when localStorage is unavailable
+    function todoIds(todos) {
+      return new Set(todos.map((x) => x && x.id).filter(Boolean))
+    }
+    function loadSeenTodos() {
+      try {
+        const v = JSON.parse(window.localStorage.getItem(SEEN_TODOS_KEY) || 'null')
+        if (Array.isArray(v)) return new Set(v)
+      } catch { /* fall through to the in-memory mirror */ }
+      return seenTodosFallback
+    }
+    function saveSeenTodos(ids) {
+      seenTodosFallback = new Set(ids)
+      try { window.localStorage.setItem(SEEN_TODOS_KEY, JSON.stringify([...ids])) } catch { /* the mirror keeps working */ }
+    }
+    /**
+     * Compare the open list with the ids last recorded; returns true when something is new.
+     * With `remember` false the new ids stay unrecorded so they still count as new later
+     * (the dot is suppressed while the To-do page is open). Recording replaces the set with
+     * the current open list, so it stays bounded — a completed to-do that is reopened lights
+     * the dot once more.
+     */
+    function noteNewTodos(todos, remember = true) {
+      const ids = todoIds(todos)
+      const seen = loadSeenTodos()
+      if (seen === null) { saveSeenTodos(ids); return false }
+      const fresh = [...ids].filter((id) => !seen.has(id))
+      if (remember) saveSeenTodos(ids)
+      return fresh.length > 0
+    }
+
     /** Wraps the sidebar To-do icon and draws the dot at its top-right corner. */
     function BadgedIcon({ children }) {
       const [on, setOn] = useState(badge.on)
@@ -499,9 +543,13 @@ window.__ModuleLoader__.load({
         if (stopped) return
         try {
           if (!cfg || Date.now() - cfgAt > 5 * 60000) { cfg = await callApi('client'); cfgAt = Date.now() }
-          if (!cfg || (cfg.remindMinutes <= 0 && !cfg.briefTime)) return
           const todos = await listTodos()
           if (!todos) return
+          // A to-do we have not seen before lights the dot, even when no timed reminder is configured.
+          // While the To-do page is open the dot is suppressed, so leave those new ids unrecorded:
+          // the next tick after the page closes lights the dot for them.
+          if (noteNewTodos(todos, badge.viewing === 0)) badge.set(true)
+          if (!cfg || (cfg.remindMinutes <= 0 && !cfg.briefTime)) return
           fired = { ...loadFired(), ...fired }
           for (const r of dueReminders(todos, cfg, new Date(), fired)) {
             fired[r.key] = Date.now()
@@ -537,7 +585,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       // Pure helpers, reachable by the test suite only.
-      _test: { dueReminders, inQuiet, badge },
+      _test: { dueReminders, inQuiet, badge, noteNewTodos, todoIds },
       apply(ctx) {
         ctx.effect(() => ensureSpinStyle(), 'dsh-inbox-planner: styles')
         const dict = buildDict()
