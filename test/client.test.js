@@ -239,6 +239,19 @@ test('标题栏：处理记录弹层列出决定，「还是建一条」发 resc
   await act(async () => { root.unmount() })
 })
 
+test('打开邮件：备注里的 #inbox-planner 能解析出 account/uid/folder/key 与邮件主题', () => {
+  const { plugin } = loadClient()
+  const { parseMailRef, firstNoteSubject } = plugin._test
+  const withAccount = JSON.parse(JSON.stringify(parseMailRef('📧 Boss · 请确认周五会议\n原文: 详见邮件\n#inbox-planner account=work folder=Archive uid=101 key=spring')))
+  assert.deepEqual(withAccount, { account: 'work', uid: '101', folder: 'Archive', key: 'spring', subject: '请确认周五会议' })
+  const legacy = JSON.parse(JSON.stringify(parseMailRef('📧 Registry · 时间表\n#inbox-planner uid=2002')))
+  assert.deepEqual(legacy, { uid: '2002', subject: '时间表' })
+  assert.equal(parseMailRef('没有标记的待办'), null)
+  assert.equal(parseMailRef('#inbox-planner account=work key=x'), null)
+  assert.equal(firstNoteSubject('没有信封行'), undefined)
+  assert.equal(firstNoteSubject('📧 没有分隔符'), undefined)
+  assert.equal(firstNoteSubject('📧 A · '), undefined)
+})
 test('提醒：提前 N 分钟、免打扰时段压住、跨午夜的免打扰、每日简报只发一次', () => {
   const { plugin } = loadClient()
   const { dueReminders, inQuiet } = plugin._test

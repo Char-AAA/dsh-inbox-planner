@@ -790,6 +790,59 @@ window.__ModuleLoader__.load({
       if (ms > 0) setTimeout(() => el.remove(), ms)
       return el
     }
+    // ---- Open the source email of a to-do (dsh-email:jump event) ----
+    const MAIL_MARK_RE = /^[ \t]*#inbox-planner(?:[ \t]+|$)(.*)$/
+    function firstNoteSubject(note) {
+      const text = typeof note === 'string' ? note : ''
+      const first = text.split(/\r?\n/, 1)[0] || ''
+      if (!first.startsWith('📧 ')) return undefined
+      const body = first.slice(2)
+      const at = body.indexOf(' · ')
+      if (at < 0) return undefined
+      const subject = body.slice(at + 3).trim()
+      return subject === '' ? undefined : subject
+    }
+    function parseMailRef(note) {
+      const text = typeof note === 'string' ? note : ''
+      let rest = null
+      for (const line of text.split(/\r?\n/)) {
+        const m = MAIL_MARK_RE.exec(line)
+        if (m) rest = m[1]
+      }
+      if (rest === null) return null
+      const fields = {}
+      for (const tok of rest.split(/\s+/)) {
+        const eq = tok.indexOf('=')
+        if (eq <= 0) continue
+        const k = tok.slice(0, eq), v = tok.slice(eq + 1)
+        if ((k === 'account' || k === 'uid' || k === 'folder' || k === 'key') && v !== '') fields[k] = v
+      }
+      if (!fields.uid) return null
+      return {
+        account: fields.account,
+        uid: fields.uid,
+        folder: fields.folder,
+        key: fields.key,
+        subject: firstNoteSubject(text),
+      }
+    }
+    function jumpToMail(ref, t) {
+      if (!ref || !ref.uid) return false
+      const detail = { source: 'dsh-inbox-planner', uid: ref.uid }
+      if (ref.account) detail.account = ref.account
+      if (ref.folder) detail.folder = ref.folder
+      if (ref.subject) detail.subject = ref.subject
+      let handled = false
+      try {
+        const event = new CustomEvent('dsh-email:jump', { cancelable: true, detail })
+        handled = window.dispatchEvent(event) === false
+      } catch { handled = false }
+      if (!handled) {
+        const label = typeof t === 'function' ? t : (k) => k
+        showToast(label('mailPluginMissing'), label('mailPluginMissingBody'), label('dismiss'), 6000)
+      }
+      return handled
+    }
     function systemNotify(title, body, tag) {
       try {
         if (typeof Notification === 'undefined') return
@@ -877,7 +930,7 @@ window.__ModuleLoader__.load({
     }
 
     // The To-do + calendar panel (adapted from dsh-sidebar-todo, MIT); see scripts/build-client.mjs.
-    const __inboxBridge = { SyncIcon: null, t: null, BadgedIcon, dueReminders, inQuiet }
+    const __inboxBridge = { SyncIcon: null, t: null, BadgedIcon, dueReminders, inQuiet, parseMailRef, jumpToMail }
     const __todoModule = ({
       factory(require) {
         const React = require('react')
@@ -928,6 +981,8 @@ window.__ModuleLoader__.load({
             emptyHint: '新建第一条',
             yesterday: '昨天', earlier: '更早', created: '创建于',
             noMatch: '没有匹配的待办', staleFor: '挂了 {n} 天',
+            openMail: '打开邮件', openMailTitle: '在邮件工作台打开这封邮件',
+            mailPluginMissing: '打不开邮件', mailPluginMissingBody: '没有找到 dsh-email 插件，请确认它已安装并启用。',
             priorityHigh: '高', priorityMedium: '中', priorityLow: '低',
             badResponse: '响应格式不正确', requestFailed: '请求失败', dismiss: '关闭',
           },
@@ -973,6 +1028,8 @@ window.__ModuleLoader__.load({
             emptyHint: 'Create the first one',
             yesterday: 'Yesterday', earlier: 'Earlier', created: 'Created',
             noMatch: 'No matching todos', staleFor: 'Open {n} days',
+            openMail: 'Open email', openMailTitle: 'Open this message in the email workbench',
+            mailPluginMissing: 'Cannot open email', mailPluginMissingBody: 'The dsh-email plugin was not found. Make sure it is installed and enabled.',
             priorityHigh: 'High', priorityMedium: 'Medium', priorityLow: 'Low',
             badResponse: 'Unexpected response', requestFailed: 'Request failed', dismiss: 'Dismiss',
           },
@@ -2867,6 +2924,7 @@ window.__ModuleLoader__.load({
     
           const selectedTitle = selectedItem ? asText(selectedItem.title) : ''
           const selectedNote = selectedItem ? asText(selectedItem.note) : ''
+          const selectedMail = selectedItem ? __inboxBridge.parseMailRef(selectedNote) : null
           const selectedDueDate = selectedItem ? asText(selectedItem.dueDate) : ''
           const selectedDueTime = selectedItem ? asText(selectedItem.dueTime) : ''
           const selectedCategory = selectedItem ? asText(selectedItem.category) : ''
@@ -3266,6 +3324,13 @@ window.__ModuleLoader__.load({
                             ? detailRow(t('repeatBadge'), selectedCountLabel)
                             : null),
                         h('div', { style: { display: 'flex', gap: 8, marginTop: 14, justifyContent: 'center' } },
+                          selectedMail ? h('button', {
+                            type: 'button',
+                            className: 'td-btn',
+                            style: { ...S.btnGhost, minWidth: 76 },
+                            title: t('openMailTitle'),
+                            onClick: () => __inboxBridge.jumpToMail(selectedMail, t),
+                          }, t('openMail')) : null,
                           h('button', {
                             className: 'td-btn',
                             style: { ...S.btnGhost, minWidth: 76 },
@@ -3450,7 +3515,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       // Pure helpers, reachable by the test suite only.
-      _test: { dueReminders, inQuiet, badge },
+      _test: { dueReminders, inQuiet, badge, parseMailRef, firstNoteSubject },
       apply(ctx) {
         ctx.effect(() => ensureSpinStyle(), 'dsh-inbox-planner: styles')
         const dict = buildDict()

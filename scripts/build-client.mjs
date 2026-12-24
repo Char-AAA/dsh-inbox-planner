@@ -35,6 +35,23 @@ todo = todo.replace(/\[dsh-sidebar-todo\]/g, '[dsh-inbox-planner todo]')
 // Language: without a locale service fall back to English, not Chinese (DSH's own default).
 todo = once(todo, "let t = (key) => dict.zh[key] ?? key", "let t = (key) => dict.en[key] ?? dict.zh[key] ?? key", 'fallback language')
 
+todo = once(todo,
+  "        noMatch: '没有匹配的待办', staleFor: '挂了 {n} 天',\n",
+  "        noMatch: '没有匹配的待办', staleFor: '挂了 {n} 天',\n        openMail: '打开邮件', openMailTitle: '在邮件工作台打开这封邮件',\n        mailPluginMissing: '打不开邮件', mailPluginMissingBody: '没有找到 dsh-email 插件，请确认它已安装并启用。',\n",
+  'open-mail labels zh')
+todo = once(todo,
+  "        noMatch: 'No matching todos', staleFor: 'Open {n} days',\n",
+  "        noMatch: 'No matching todos', staleFor: 'Open {n} days',\n        openMail: 'Open email', openMailTitle: 'Open this message in the email workbench',\n        mailPluginMissing: 'Cannot open email', mailPluginMissingBody: 'The dsh-email plugin was not found. Make sure it is installed and enabled.',\n",
+  'open-mail labels en')
+todo = once(todo,
+  "      const selectedNote = selectedItem ? asText(selectedItem.note) : ''\n",
+  "      const selectedNote = selectedItem ? asText(selectedItem.note) : ''\n      const selectedMail = selectedItem ? __inboxBridge.parseMailRef(selectedNote) : null\n",
+  'selected mail ref')
+todo = once(todo,
+  "                    h('div', { style: { display: 'flex', gap: 8, marginTop: 14, justifyContent: 'center' } },\n",
+  "                    h('div', { style: { display: 'flex', gap: 8, marginTop: 14, justifyContent: 'center' } },\n                      selectedMail ? h('button', {\n                        type: 'button',\n                        className: 'td-btn',\n                        style: { ...S.btnGhost, minWidth: 76 },\n                        title: t('openMailTitle'),\n                        onClick: () => __inboxBridge.jumpToMail(selectedMail, t),\n                      }, t('openMail')) : null,\n",
+  'open mail button')
+
 const pick = ({ key, group, labelZh, labelEn, kind, def, min, max, options, zh, en }) =>
   ({ key, group, labelZh, labelEn, kind, def, ...(min !== undefined ? { min, max } : {}), ...(options ? { options } : {}), zh, en })
 

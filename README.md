@@ -68,6 +68,7 @@ State is saved after every mail in `$DSH_PROFILE_DIR/data/dsh-inbox-planner/stat
   - **Refresh** checks mail now and reloads the list. `/inbox-sync` does the same from the chat box without involving the model.
   - **Activity** lists what happened to each recent mail and why (to-do added, rescheduled, cancelled, noise, CC only, ignored…), with totals: mails processed, model calls and their average time, reused results, invitations read. A skipped mail has **"Make a to-do anyway"**, which re-reads it and creates a to-do. Any mail has **"Ignore this sender"**; ignored senders can be restored from the same panel.
   - **Export .ics** saves your open dated to-dos as a calendar file to import into a phone or desktop calendar.
+- **Open the source email of a to-do.** When a to-do came from a mail, its detail view shows **Open email**. It asks the companion dsh-email plugin to open that message in the email workbench; without dsh-email, a toast explains the plugin was not found.
 - Ask the agent "inbox planner status", "rescan mail 5402", "what mail did you process?", "ignore mail from shop.com" or "pause inbox planner". These map to the `inbox_planner` tool: `status / sync / rescan / activity / ignore_sender / unignore_sender / pause / resume`.
 
 ## Settings
